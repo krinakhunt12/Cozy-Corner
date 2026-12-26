@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CATEGORIES } from "./catalog";
+import { CATEGORIES, ORDER_STATUSES } from "./catalog";
 
 /** Runtime validation for everything that arrives from a browser. */
 export const cartUpdateSchema = z.object({
@@ -27,3 +27,8 @@ export const assistantSchema = z.object({ question: z.string().trim().min(3).max
 export type CartUpdate = z.infer<typeof cartUpdateSchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type NewProductInput = z.infer<typeof newProductSchema>;
+
+export const orderStatusSchema = z.object({ status: z.enum(ORDER_STATUSES) });
+
+/** `stockWas` is the stock the edit form was opened with, so a sale made meanwhile is not overwritten. */
+export const editProductSchema = newProductSchema.extend({ stockWas: z.coerce.number().int().min(0) });

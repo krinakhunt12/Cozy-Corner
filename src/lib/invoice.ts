@@ -15,5 +15,5 @@ export function invoiceHtml(order: OrderWithItems) {
 <p>${esc(order.fullName)}<br>${esc(order.address)}<br>${esc(order.pincode)}<br>${esc(order.phone)}</p>
 <table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>${rows}</table>
 <p>Subtotal ${rupees(order.subtotal)}<br>Delivery ${rupees(order.deliveryFee)}<br><strong>Total ${rupees(order.total)}</strong></p>
-<p>Payment: cash on delivery</p>`;
+<p>${order.status === "cancelled" ? "<strong>This order was cancelled.</strong>" : "Payment: cash on delivery"}</p>`;
 }

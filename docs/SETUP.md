@@ -33,7 +33,12 @@ Sign up in the app, then:
 
     npm run make-admin -- you@example.com
 
-Open `/admin` to add products with a photo (JPEG, PNG or WebP, up to 4 MB).
+Sign out and in again, then open `/admin` (an Admin link appears in the header):
+
+- **Dashboard**: order value, orders to fulfil, recent orders and low stock.
+- **Products**: add, edit, restock or delete. Photos are JPEG, PNG or WebP, up to 4 MB.
+- **Orders**: placed → confirmed → shipped → delivered. Cancelling returns the items to stock.
+- **Customers**: accounts with their order count and spend.
 
 ## The end-to-end test
 

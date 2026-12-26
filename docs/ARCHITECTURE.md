@@ -15,4 +15,5 @@
 Folders: `src/app` pages and API routes, `src/components` browser components, `src/lib` server logic,
 `src/types` shared types, `scripts` seed, admin and test scripts, `drizzle` migrations, `docs` these files.
 
-The app checks sign-in and the admin role in each API route. Pages hold no secrets.
+The app checks sign-in and the admin role in each API route. Admin pages (`src/app/admin/`) check the
+role on the server before reading any data.

@@ -12,3 +12,15 @@ export type OrderItem = typeof orderItems.$inferSelect;
 
 export type ProductView = Omit<Product, "createdAt" | "imageKey"> & { imageUrl: string };
 export type StockRow = { id: number; stock: number };
+
+export const ORDER_STATUSES = ["placed", "confirmed", "shipped", "delivered", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** Which status an order may move to next; delivered and cancelled are final. */
+export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
+  placed: ["confirmed", "cancelled"],
+  confirmed: ["shipped", "cancelled"],
+  shipped: ["delivered", "cancelled"],
+  delivered: [],
+  cancelled: [],
+};

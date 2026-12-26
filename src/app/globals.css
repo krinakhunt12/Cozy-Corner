@@ -30,3 +30,21 @@ h2 {
     @apply rounded-2xl border border-sand bg-white p-4;
   }
 }
+
+@layer components {
+  .btn-outline {
+    @apply cursor-pointer rounded-full border border-walnut px-5 py-2 text-sm font-semibold transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .label {
+    @apply flex flex-col gap-1 text-sm font-semibold;
+  }
+  .chip {
+    @apply rounded-full border border-sand bg-white px-4 py-1.5;
+  }
+  .chip-on {
+    @apply border-walnut bg-walnut text-white;
+  }
+  .table {
+    @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-sand [&_td]:p-2 [&_th]:p-2;
+  }
+}

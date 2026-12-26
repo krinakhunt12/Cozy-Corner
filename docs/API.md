@@ -9,6 +9,10 @@ session cookie, and writes are refused from other origins.
 | `GET /api/products` | anyone | | `ProductView[]` |
 | `GET /api/catalogue` | anyone | | `ProductView[]`, read through the Neon Data API |
 | `POST /api/products` | admin | form: name, category, description, price, stock, image | `ProductView` (201) |
+| `PATCH /api/admin/products/{id}` | admin | form: product fields, stockWas, optional image | `ProductView` (409 if stock changed) |
+| `DELETE /api/admin/products/{id}` | admin | | `{ deleted }` |
+| `PATCH /api/admin/orders/{id}` | admin | `{ status }` | `{ id, status }` (409 if not allowed) |
+| `DELETE /api/orders/{id}` | order owner, while `placed` | | `{ id, status }`, stock returned |
 | `GET /api/cart` | signed in | | `CartResponse` |
 | `PUT /api/cart` | signed in | `CartUpdate` (quantity 0 removes) | `CartResponse` |
 | `GET /api/orders` | signed in | | `OrderWithItems[]` |

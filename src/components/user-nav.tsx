@@ -8,7 +8,9 @@ export function UserNav() {
   if (!data?.user) return <Link href="/account" className="btn">Sign in</Link>;
   return (
     <span className="flex items-center gap-3">
-      <span className="text-oak">{data.user.name}</span>
+      {/* Only hides the link; every admin page and route checks the role on the server. */}
+      {(data.user as { role?: string | null }).role === "admin" && <Link href="/admin">Admin</Link>}
+      <Link href="/account" className="text-oak">{data.user.name}</Link>
       <button
         className="cursor-pointer underline"
         onClick={async () => {

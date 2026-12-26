@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { cartItems, orderItems, orders, products } from "@/db/schema";
-import type { CheckoutInput, CheckoutResponse, OrderWithItems } from "@/types";
+import { NEXT_STATUSES, type CheckoutInput, type CheckoutResponse, type OrderStatus, type OrderWithItems } from "@/types";
 import { getCart } from "./catalog";
 import { quoteDelivery } from "./delivery";
 
@@ -59,4 +59,28 @@ export async function listOrders(userId: string): Promise<OrderWithItems[]> {
     .from(orderItems)
     .where(inArray(orderItems.orderId, rows.map((o) => o.id)));
   return rows.map((order) => ({ ...order, items: items.filter((i) => i.orderId === order.id) }));
+}
+
+/**
+ * Moves an order to a new status; cancelling puts the pieces back in stock.
+ * Pass `ownerId` for a customer, who may only cancel their own order before it is confirmed.
+ */
+export async function changeOrderStatus(orderId: number, status: OrderStatus, ownerId?: string) {
+  await db.transaction(async (tx) => {
+    const owned = ownerId ? and(eq(orders.id, orderId), eq(orders.userId, ownerId)) : eq(orders.id, orderId);
+    // The row lock makes two simultaneous changes queue up, so stock is returned only once.
+    const [order] = await tx.select({ status: orders.status }).from(orders).where(owned).for("update");
+    if (!order) throw new CheckoutError(404, "Order not found");
+    const from = order.status as OrderStatus;
+    if (ownerId && from !== "placed") throw new CheckoutError(409, "This order can no longer be cancelled");
+    if (!NEXT_STATUSES[from]?.includes(status)) throw new CheckoutError(409, `A ${from} order cannot become ${status}`);
+    await tx.update(orders).set({ status }).where(eq(orders.id, orderId));
+    if (status !== "cancelled") return;
+    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    items.sort((a, b) => (a.productId ?? 0) - (b.productId ?? 0)); // same lock order as checkout
+    for (const item of items) {
+      if (item.productId === null) continue; // the product has since been deleted
+      await tx.update(products).set({ stock: sql`${products.stock} + ${item.quantity}` }).where(eq(products.id, item.productId));
+    }
+  });
 }

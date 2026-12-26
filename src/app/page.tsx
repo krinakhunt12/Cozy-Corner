@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -27,24 +28,56 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
 async function Catalogue({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   await connection();
-  const { category } = await searchParams;
-  const all = await listProducts();
-  const shown = typeof category === "string" ? all.filter((p) => p.category === category) : all;
+  const params = await searchParams;
+  const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
+  const category = CATEGORIES.find((c) => c === one(params.category));
+  const q = one(params.q).trim().slice(0, 80);
+  const sort = one(params.sort);
+
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (await listProducts()).filter((p) => {
+    const text = `${p.name} ${p.category} ${p.description}`.toLowerCase();
+    return (!category || p.category === category) && words.every((w) => text.includes(w));
+  });
+  if (sort === "price-low") shown.sort((a, b) => a.price - b.price);
+  if (sort === "price-high") shown.sort((a, b) => b.price - a.price);
+
+  const categoryHref = (c?: string) => {
+    const query = new URLSearchParams();
+    if (c) query.set("category", c);
+    if (q) query.set("q", q);
+    if (sort) query.set("sort", sort);
+    return query.size ? `/?${query}` : "/";
+  };
 
   return (
     <>
+      {/* The key resets the fields when the address changes. */}
+      <Form key={`${q}|${sort}`} action="/" scroll={false} className="mb-4 flex flex-wrap gap-2">
+        <input className="field min-w-0 flex-1" type="search" name="q" defaultValue={q} maxLength={80} placeholder="Search furniture" aria-label="Search furniture" />
+        {category && <input type="hidden" name="category" value={category} />}
+        <select className="field w-auto!" name="sort" defaultValue={sort} aria-label="Sort by">
+          <option value="">Featured</option>
+          <option value="price-low">Price: low to high</option>
+          <option value="price-high">Price: high to low</option>
+        </select>
+        <button className="btn">Search</button>
+      </Form>
       <nav aria-label="Categories" className="mb-6 flex flex-wrap gap-2 text-sm">
         {[undefined, ...CATEGORIES].map((c) => (
           <Link
             key={c ?? "All"}
-            href={c ? `/?category=${c}` : "/"}
-            className={`rounded-full border px-4 py-1.5 ${category === c ? "border-walnut bg-walnut text-white" : "border-sand bg-white"}`}
+            href={categoryHref(c)}
+            scroll={false}
+            className={`chip ${category === c ? "chip-on" : ""}`}
           >
             {c ?? "All"}
           </Link>
         ))}
       </nav>
-      {shown.length === 0 && <p>Nothing here yet.</p>}
+      {shown.length === 0 && (
+        <p>{q ? `Nothing matches “${q}”.` : "Nothing here yet."} <Link href="/" className="underline">See everything</Link></p>
+      )}
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((p) => (
           <li key={p.id} className="card transition hover:shadow-lg">

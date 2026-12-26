@@ -138,6 +138,14 @@ try {
     return f;
   };
   assert.equal((await call("/api/products", { method: "POST", body: form() })).status, 403, "non-admin refused");
+  const adminOnly = [
+    await call(`/api/admin/products/${productId}`, { method: "DELETE" }),
+    await call(`/api/admin/orders/${order.body.orderId}`, send("PATCH", { status: "delivered" })),
+  ];
+  assert.deepEqual(adminOnly.map((r) => r.status), [403, 403], "admin routes refuse customers");
+  for (const path of ["/admin", "/admin/orders", "/admin/customers"]) {
+    assert.ok(!(await call(path)).body.includes(email), `${path} shows a customer nothing`);
+  }
   execSync(`npm run make-admin -- ${email}`, { stdio: "ignore" });
   const added = await call("/api/products", { method: "POST", body: form() });
   assert.equal(added.status, 201, JSON.stringify(added.body));
@@ -146,6 +154,44 @@ try {
   assert.equal(image.status, 200);
   assert.ok(png.equals(Buffer.from(await image.arrayBuffer())), "downloaded bytes match upload");
   pass("Object Storage", `non-admin 403; admin upload 201; public GET returned the same ${png.length} bytes`);
+
+  // Admin panel: pages, product editing and order statuses
+  for (const [path, text] of [["/admin", "Order value"], ["/admin/products", "E2E Stool"], ["/admin/orders", "E2E Tester"], ["/admin/customers", email]]) {
+    const page = await call(path);
+    assert.ok(page.status === 200 && page.body.includes(text), `${path} shows ${text}`);
+  }
+  const edit = (stockWas: string) => {
+    const f = form();
+    f.delete("image");
+    f.set("price", "150");
+    f.set("stock", "7");
+    f.set("stockWas", stockWas);
+    return call(`/api/admin/products/${added.body.id}`, { method: "PATCH", body: f });
+  };
+  assert.equal((await edit("99")).status, 409, "stale edit refused");
+  const edited = await edit("1");
+  assert.deepEqual([edited.status, edited.body.price, edited.body.stock], [200, 150, 7], JSON.stringify(edited.body));
+  assert.equal((await call(`/api/admin/products/${added.body.id}`, { method: "DELETE" })).status, 200);
+  assert.equal((await fetch(added.body.imageUrl, { cache: "no-store" })).ok, false, "photo removed with the product");
+  pass("Admin products", "customer 403; stale edit 409; edit 200; delete removes product and photo");
+
+  const stockNow = async () => (await db.query("select stock from products where id=$1", [productId])).rows[0].stock;
+  const move = (id: number, status: string) => call(`/api/admin/orders/${id}`, send("PATCH", { status }));
+  const first = order.body.orderId;
+  assert.equal((await move(first, "delivered")).status, 409, "steps cannot be skipped");
+  assert.equal((await move(first, "confirmed")).status, 200);
+  assert.equal((await call(`/api/orders/${first}`, { method: "DELETE" })).status, 409, "confirmed orders cannot be self-cancelled");
+  assert.equal((await move(first, "cancelled")).status, 200);
+  assert.equal((await move(first, "cancelled")).status, 409, "cannot cancel twice");
+  assert.equal(await stockNow(), originalStock, "admin cancel restocks once");
+
+  await call("/api/cart", send("PUT", { productId, quantity: 1 }));
+  const second = (await call("/api/orders", send("POST", details))).body.orderId;
+  assert.equal(await stockNow(), originalStock - 1);
+  assert.equal((await call(`/api/orders/${second}`, { method: "DELETE" })).status, 200);
+  assert.equal((await call(`/api/orders/${second}`, { method: "DELETE" })).status, 409);
+  assert.equal(await stockNow(), originalStock, "customer cancel restocks once");
+  pass("Admin orders", "skip 409; confirm and cancel 200; customer cancel 200; stock restored once each");
 
   // AI Gateway
   const ai = await call("/api/assistant", send("POST", { question: "Which chair is cheapest?" }));

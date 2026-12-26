@@ -5,8 +5,8 @@ import { cartItems, products } from "@/db/schema";
 import type { CartResponse, Product, ProductView } from "@/types";
 import { imageUrl } from "./storage";
 
-export function toView({ imageKey, createdAt: _createdAt, ...rest }: Product): ProductView {
-  return { ...rest, imageUrl: imageUrl(imageKey) };
+export function toView({ id, slug, name, category, description, price, stock, imageKey }: Product): ProductView {
+  return { id, slug, name, category, description, price, stock, imageUrl: imageUrl(imageKey) };
 }
 
 export async function listProducts(): Promise<ProductView[]> {
