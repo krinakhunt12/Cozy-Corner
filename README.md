@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Woodnest Furniture
 
-## Getting Started
+A furniture shop built with Next.js 16 (App Router) and Neon.
 
-First, run the development server:
+## Quick start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```powershell
+npm install
+neon login          # once, to sign in to Neon
+neon link           # choose your Neon project
+neon deploy         # creates the services in neon.ts and writes .env.local
+# add NEON_AUTH_COOKIE_SECRET to .env.local (see docs/SETUP.md)
+npm run db:migrate  # create the tables
+npm run db:seed     # 12 products and their pictures
+npm run dev -- -p 3100
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3100.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Documentation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| File | What it covers |
+| --- | --- |
+| [docs/SETUP.md](docs/SETUP.md) | Running, testing, going live, troubleshooting |
+| [docs/DATABASE.md](docs/DATABASE.md) | How data is stored in Neon, changing the schema, looking at data |
+| [docs/API.md](docs/API.md) | Every API route and its types |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What each Neon service does and where its code is |

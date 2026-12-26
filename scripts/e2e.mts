@@ -1,0 +1,153 @@
+// End-to-end check of every Neon service against a running app:  npm run start -- -p 3100  then  npm run test:e2e
+// Creates a throwaway account, order and product on the branch in .env.local, and removes them afterwards.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { functionBaseUrl } from "@neon/env";
+import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
+import type { StockRow } from "../src/types/catalog";
+import { Pool } from "pg";
+
+const BASE = process.env.APP_URL || "http://localhost:3100";
+const email = `e2e-${Date.now()}@example.com`;
+const password = `Pw!${crypto.randomUUID()}`;
+const jar = new Map<string, string>();
+const db = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED });
+const s3 = new S3Client({ forcePathStyle: true });
+
+async function call(path: string, init: RequestInit = {}): Promise<{ status: number; body: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const headers = new Headers(init.headers);
+  headers.set("origin", BASE);
+  if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
+  const res = await fetch(BASE + path, { ...init, headers, redirect: "manual" });
+  for (const cookie of res.headers.getSetCookie()) {
+    const [pair] = cookie.split(";");
+    const i = pair.indexOf("=");
+    jar.set(pair.slice(0, i), pair.slice(i + 1));
+  }
+  const text = await res.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  return { status: res.status, body };
+}
+const send = (method: string, data: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(data),
+});
+const pass = (label: string, detail: string) => console.log(`PASS  ${label.padEnd(16)} ${detail}`);
+
+let userId = "";
+let productId = 0;
+let originalStock = 0;
+let addedKey = "";
+let blocked = "";
+const realtime = createRealtimeClient({ url: process.env.NEON_REALTIME_URL! });
+
+try {
+  // Postgres + pages
+  const { body: catalogue } = await call("/api/products");
+  assert.ok(catalogue.length >= 12, "catalogue is seeded");
+  const home = await call("/");
+  assert.ok(home.body.includes(catalogue[0].name), "home page renders products");
+  const product = catalogue.find((p: { stock: number }) => p.stock >= 2);
+  productId = product.id;
+  originalStock = product.stock;
+  assert.equal((await call(`/products/${product.slug}`)).status, 200);
+  pass("Postgres", `${catalogue.length} products read through /api/products and rendered on /`);
+
+  // Neon Function
+  const fn = functionBaseUrl("shopapi");
+  const health = await (await fetch(`${fn}/health`)).json();
+  assert.equal(health.ok, true);
+  const quote = await call("/api/delivery?subtotal=10000&pincode=395007");
+  assert.equal(quote.status, 200);
+  assert.ok(quote.body.fee > 0);
+  pass("Functions", `/health ${JSON.stringify(health)}; quote via app ${JSON.stringify(quote.body)}`);
+
+  // Neon Auth
+  assert.equal((await call("/api/cart")).status, 401);
+  const signUp = await call("/api/auth/sign-up/email", send("POST", { email, password, name: "E2E Tester" }));
+  assert.equal(signUp.status, 200, `sign-up: ${JSON.stringify(signUp.body)}`);
+  jar.clear();
+  assert.equal((await call("/api/auth/sign-in/email", send("POST", { email, password }))).status, 200);
+  const session = await call("/api/auth/get-session");
+  userId = session.body?.user?.id;
+  assert.ok(userId, "session has a user");
+  pass("Auth", `signed-out cart 401; sign-up, sign-in and get-session 200`);
+
+  // Realtime: subscribe before buying
+  const sealed = await call(`/api/stock/${productId}`);
+  assert.equal(sealed.status, 200, JSON.stringify(sealed.body));
+  const subscription = await realtime.subscribe(sealed.body.query as SealedLiveQuery<StockRow>, { mode: "eager" });
+  await subscription.awaitRows((rows) => rows[0]?.stock === originalStock, 20_000);
+
+  // Cart and checkout
+  const cart = await call("/api/cart", send("PUT", { productId, quantity: 1 }));
+  assert.equal(cart.status, 200, JSON.stringify(cart.body));
+  assert.equal(cart.body.subtotal, product.price);
+  assert.equal((await call("/api/cart", send("PUT", { productId, quantity: 20 }))).status, originalStock < 20 ? 409 : 200);
+  await call("/api/cart", send("PUT", { productId, quantity: 1 }));
+  const details = { fullName: "E2E Tester", phone: "9999999999", address: "1 Test Street, Test City", pincode: "395007" };
+  const order = await call("/api/orders", send("POST", details));
+  assert.equal(order.status, 201, JSON.stringify(order.body));
+  assert.equal((await call("/api/orders", send("POST", details))).status, 400, "cart is emptied");
+  const { rows } = await db.query(
+    "select o.total, i.quantity, p.stock from orders o join order_items i on i.order_id=o.id join products p on p.id=i.product_id where o.id=$1",
+    [order.body.orderId],
+  );
+  assert.deepEqual(rows[0], { total: order.body.total, quantity: 1, stock: originalStock - 1 });
+  assert.equal((await call("/api/orders")).body[0].id, order.body.orderId);
+  pass("Orders", `order #${order.body.orderId} stored: total ${rows[0].total}, stock ${originalStock} -> ${rows[0].stock}`);
+
+  await subscription.awaitRows((r) => r[0]?.stock === originalStock - 1, 20_000);
+  pass("Realtime", `subscriber received stock ${originalStock} then ${originalStock - 1} without refetching`);
+  subscription.unsubscribe();
+
+  // Object Storage through the admin upload
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+XxFh1wAAAABJRU5ErkJggg==", "base64");
+  const form = () => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ name: "E2E Stool", category: "Chairs", description: "Temporary test product.", price: "100", stock: "1" })) f.set(k, v);
+    f.set("image", new File([png], "p.png", { type: "image/png" }));
+    return f;
+  };
+  assert.equal((await call("/api/products", { method: "POST", body: form() })).status, 403, "non-admin refused");
+  execSync(`npm run make-admin -- ${email}`, { stdio: "ignore" });
+  const added = await call("/api/products", { method: "POST", body: form() });
+  assert.equal(added.status, 201, JSON.stringify(added.body));
+  addedKey = new URL(added.body.imageUrl).pathname.split("/product-images/")[1];
+  const image = await fetch(added.body.imageUrl);
+  assert.equal(image.status, 200);
+  assert.ok(png.equals(Buffer.from(await image.arrayBuffer())), "downloaded bytes match upload");
+  pass("Object Storage", `non-admin 403; admin upload 201; public GET returned the same ${png.length} bytes`);
+
+  // AI Gateway
+  const ai = await call("/api/assistant", send("POST", { question: "Which chair is cheapest?" }));
+  if (ai.status === 200) {
+    pass("AI Gateway", `${ai.body.model}: ${ai.body.answer.slice(0, 100)}`);
+  } else {
+    const direct = await fetch(`${process.env.NEON_AI_GATEWAY_BASE_URL}/v1/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.NEON_AI_GATEWAY_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ model: process.env.AI_MODEL || "gpt-oss-20b", messages: [{ role: "user", content: "Hi" }], max_tokens: 5 }),
+    });
+    blocked = `app returned ${ai.status}; gateway returned ${direct.status}: ${(await direct.text()).slice(0, 300)}`;
+    console.log(`BLOCKED AI Gateway     ${blocked}`);
+  }
+} finally {
+  realtime.close();
+  if (userId) {
+    await db.query("delete from orders where user_id=$1", [userId]);
+    await db.query("delete from cart_items where user_id=$1", [userId]);
+    await db.query("delete from products where name='E2E Stool'");
+    await db.query(`delete from neon_auth."user" where id=$1 and email=$2`, [userId, email]);
+    if (originalStock) await db.query("update products set stock=$1 where id=$2", [originalStock, productId]);
+    if (addedKey) await s3.send(new DeleteObjectCommand({ Bucket: "product-images", Key: addedKey }));
+    console.log("Test data removed.");
+  }
+  await db.end();
+}
+if (blocked) process.exitCode = 2;
