@@ -12,6 +12,6 @@ export async function POST(request: Request) {
     return Response.json(await askAssistant(parsed.data.question));
   } catch (error) {
     console.error("Assistant failed:", error instanceof Error ? error.message : error);
-    return fail(503, "The assistant is unavailable. The shop owner needs to check the Neon AI Gateway credits.");
+    return fail(503, "The assistant is unavailable right now. Please try again");
   }
 }

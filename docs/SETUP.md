@@ -43,7 +43,7 @@ Sign out and in again, then open `/admin` (an Admin link appears in the header):
 ## The end-to-end test
 
 With the app running, `npm run test:e2e` creates a temporary account, order and product, checks each
-service, and removes them. It exits with code 2 if the AI Gateway is blocked and everything else passed.
+service, and removes them. If the AI Gateway is unavailable, it says the assistant answered from the catalogue.
 Set `APP_URL` if the app is not on http://localhost:3100.
 
 It writes to whichever branch `.env.local` points at. Once the shop has real customers, test on a copy:
@@ -63,7 +63,7 @@ It writes to whichever branch `.env.local` points at. Once the shop has real cus
 
 | Problem | Fix |
 | --- | --- |
-| Assistant says it is unavailable | Add a card and buy AI Gateway credits on your Neon organization's **Billing** page. No code change is needed. |
+| Assistant gives short "quick match" lists | The AI model is unavailable, so it answers from the catalogue. Enable AI Gateway on your Neon organization's **Billing** page. No code change is needed. |
 | Build fails with `cookies.secret` | `NEON_AUTH_COOKIE_SECRET` is missing from `.env.local` |
 | No "live" badge on a product | Your site address is not in `allowedOrigins` |
 | `neon` commands say credentials were rejected | `neon login` again |

@@ -45,4 +45,4 @@ Make a cookie secret:
 - Turn on email verification and set up your own email sender in Neon Auth.
 - Add rate limiting to sign-in, checkout and the assistant.
 - There is no online payment; orders are cash on delivery.
-- Buy AI Gateway credits if you want the assistant to answer.
+- Enable Neon AI Gateway if you want AI answers; without it the assistant matches by type and budget.

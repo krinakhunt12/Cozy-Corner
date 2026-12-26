@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { api, json } from "@/lib/api";
-import type { AssistantResponse } from "@/types";
+import { CATALOGUE_ONLY, type AssistantResponse } from "@/types";
 
 export default function AssistantPage() {
   const [answer, setAnswer] = useState("");
+  const [basic, setBasic] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function ask(event: React.FormEvent<HTMLFormElement>) {
@@ -12,9 +13,12 @@ export default function AssistantPage() {
     const question = String(new FormData(event.currentTarget).get("question"));
     setBusy(true);
     try {
-      setAnswer((await api<AssistantResponse>("/api/assistant", json("POST", { question }))).answer);
+      const reply = await api<AssistantResponse>("/api/assistant", json("POST", { question }));
+      setAnswer(reply.answer);
+      setBasic(reply.model === CATALOGUE_ONLY);
     } catch (e) {
       setAnswer((e as Error).message);
+      setBasic(false);
     } finally {
       setBusy(false);
     }
@@ -29,6 +33,7 @@ export default function AssistantPage() {
         <button className="btn" disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
       </form>
       <p role="status" className="mt-4 whitespace-pre-wrap">{answer}</p>
+      {basic && <p className="mt-2 text-xs text-walnut/60">A quick match from our catalogue, by type and budget.</p>}
     </div>
   );
 }

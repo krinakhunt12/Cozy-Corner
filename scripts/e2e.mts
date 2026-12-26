@@ -43,7 +43,6 @@ let userId = "";
 let productId = 0;
 let originalStock = 0;
 let addedKey = "";
-let blocked = "";
 let invoiceKey = "";
 const realtime = createRealtimeClient({ url: process.env.NEON_REALTIME_URL! });
 
@@ -193,19 +192,11 @@ try {
   assert.equal(await stockNow(), originalStock, "customer cancel restocks once");
   pass("Admin orders", "skip 409; confirm and cancel 200; customer cancel 200; stock restored once each");
 
-  // AI Gateway
+  // Assistant: answers with the AI model, or from the catalogue when the model is unavailable
   const ai = await call("/api/assistant", send("POST", { question: "Which chair is cheapest?" }));
-  if (ai.status === 200) {
-    pass("AI Gateway", `${ai.body.model}: ${ai.body.answer.slice(0, 100)}`);
-  } else {
-    const direct = await fetch(`${process.env.NEON_AI_GATEWAY_BASE_URL}/v1/chat/completions`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${process.env.NEON_AI_GATEWAY_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.AI_MODEL || "gpt-oss-20b", messages: [{ role: "user", content: "Hi" }], max_tokens: 5 }),
-    });
-    blocked = `app returned ${ai.status}; gateway returned ${direct.status}: ${(await direct.text()).slice(0, 300)}`;
-    console.log(`BLOCKED AI Gateway     ${blocked}`);
-  }
+  assert.equal(ai.status, 200, JSON.stringify(ai.body));
+  assert.match(ai.body.answer, /chair/i);
+  pass("Assistant", `answered by ${ai.body.model === "catalogue" ? "the catalogue fallback (AI Gateway unavailable)" : ai.body.model}`);
 } finally {
   realtime.close();
   if (userId) {
@@ -220,4 +211,3 @@ try {
   }
   await db.end();
 }
-if (blocked) process.exitCode = 2;

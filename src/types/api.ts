@@ -14,3 +14,6 @@ export type CheckoutResponse = { orderId: number; total: number; deliveryFee: nu
 
 export type StockQueryResponse = { url: string; query: SealedLiveQuery<StockRow> };
 export type AssistantResponse = { answer: string; model: string };
+
+/** `model` in an AssistantResponse when no AI model answered. */
+export const CATALOGUE_ONLY = "catalogue";
