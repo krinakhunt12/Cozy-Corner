@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { HeroCorner } from "@/components/hero-corner";
 import { listProducts } from "@/lib/catalog";
 import { rupees } from "@/lib/format";
 import { CATEGORIES } from "@/types";
@@ -8,9 +9,14 @@ import { CATEGORIES } from "@/types";
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <section className="mb-8 rounded-3xl bg-walnut px-8 py-12 text-cream">
-        <h1 className="text-3xl font-bold sm:text-4xl">Furniture that feels like home</h1>
-        <p className="mt-3 max-w-xl text-sand">Solid wood and honest fabrics, delivered to your door.</p>
+      <section className="mb-10 grid items-center gap-8 overflow-hidden rounded-3xl bg-walnut px-8 pt-10 text-cream md:grid-cols-2">
+        <div className="pb-10">
+          <p className="text-sm font-semibold uppercase tracking-widest text-sand">One corner at a time</p>
+          <h1 className="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">Find the spot you never want to leave</h1>
+          <p className="mt-4 max-w-md text-sand">A chair, a table and a warm light. Put your own corner together and see the total as you go.</p>
+          <Link href="/corner" className="mt-6 inline-block rounded-full bg-oak px-6 py-3 font-semibold text-white">Build your corner</Link>
+        </div>
+        <HeroCorner />
       </section>
       <Suspense fallback={<p>Loading the collection…</p>}>
         <Catalogue searchParams={searchParams} />
@@ -45,7 +51,7 @@ async function Catalogue({ searchParams }: Pick<PageProps<"/">, "searchParams">)
             <Link href={`/products/${p.slug}`}>
               {/* Served straight from the public Neon bucket. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.imageUrl} alt={p.name} className="aspect-4/3 w-full rounded-xl object-cover" />
+              <img src={p.imageUrl} alt={p.name} className="aspect-4/3 w-full rounded-t-[6rem] rounded-b-xl object-cover" />
               <p className="mt-3 text-xs uppercase tracking-wide text-oak">{p.category}</p>
               <h2 className="font-semibold">{p.name}</h2>
               <p className="mt-1 text-lg font-bold">{rupees(p.price)}</p>

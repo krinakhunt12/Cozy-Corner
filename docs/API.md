@@ -7,11 +7,13 @@ session cookie, and writes are refused from other origins.
 | --- | --- | --- | --- |
 | `/api/auth/*` | anyone | Neon Auth (Better Auth) | sessions |
 | `GET /api/products` | anyone | | `ProductView[]` |
+| `GET /api/catalogue` | anyone | | `ProductView[]`, read through the Neon Data API |
 | `POST /api/products` | admin | form: name, category, description, price, stock, image | `ProductView` (201) |
 | `GET /api/cart` | signed in | | `CartResponse` |
 | `PUT /api/cart` | signed in | `CartUpdate` (quantity 0 removes) | `CartResponse` |
 | `GET /api/orders` | signed in | | `OrderWithItems[]` |
 | `POST /api/orders` | signed in | `CheckoutInput` | `CheckoutResponse` (201) |
+| `GET /api/orders/{id}/invoice` | order owner | | 303 to a signed download link (5 minutes) |
 | `GET /api/delivery?subtotal=&pincode=` | anyone | | `DeliveryQuote` |
 | `GET /api/stock/{productId}` | anyone | | `StockQueryResponse` |
 | `POST /api/assistant` | signed in | `{ question }` | `AssistantResponse` |

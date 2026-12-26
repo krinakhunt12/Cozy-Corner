@@ -44,6 +44,7 @@ let productId = 0;
 let originalStock = 0;
 let addedKey = "";
 let blocked = "";
+let invoiceKey = "";
 const realtime = createRealtimeClient({ url: process.env.NEON_REALTIME_URL! });
 
 try {
@@ -57,6 +58,18 @@ try {
   originalStock = product.stock;
   assert.equal((await call(`/products/${product.slug}`)).status, 200);
   pass("Postgres", `${catalogue.length} products read through /api/products and rendered on /`);
+
+  // Data API: the catalogue is readable, everything else is refused
+  const viaDataApi = await call("/api/catalogue");
+  assert.equal(viaDataApi.status, 200, JSON.stringify(viaDataApi.body));
+  assert.equal(viaDataApi.body.length, catalogue.length);
+  const { token } = await (await fetch(`${process.env.NEON_AUTH_BASE_URL}/token/anonymous`)).json();
+  const rest = (path: string, init: RequestInit = {}) =>
+    fetch(`${process.env.NEON_DATA_API_URL}/${path}`, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+  for (const table of ["orders", "order_items", "cart_items"]) assert.ok([401, 403].includes((await rest(table)).status), `${table} is closed`);
+  const write = await rest(`products?id=eq.${productId}`, { method: "PATCH", body: JSON.stringify({ price: 1 }) });
+  assert.ok([401, 403].includes(write.status), "products are read-only");
+  pass("Data API", `${viaDataApi.body.length} products read; orders, carts and product writes refused`);
 
   // Neon Function
   const fn = functionBaseUrl("shopapi");
@@ -102,6 +115,16 @@ try {
   assert.equal((await call("/api/orders")).body[0].id, order.body.orderId);
   pass("Orders", `order #${order.body.orderId} stored: total ${rows[0].total}, stock ${originalStock} -> ${rows[0].stock}`);
 
+  const invoice = await call(`/api/orders/${order.body.orderId}/invoice`);
+  assert.equal(invoice.status, 303);
+  const location = (await fetch(BASE + `/api/orders/${order.body.orderId}/invoice`, { redirect: "manual", headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } })).headers.get("location")!;
+  const file = await fetch(location);
+  assert.ok((await file.text()).includes(`order #${order.body.orderId}`), "signed link returns the invoice");
+  assert.equal((await fetch(location.split("?")[0])).ok, false, "bucket is private without the signature");
+  assert.equal((await fetch(BASE + `/api/orders/${order.body.orderId}/invoice`, { redirect: "manual" })).status, 401);
+  invoiceKey = `invoices/${order.body.orderId}.html`;
+  pass("Invoice", "signed link 200; unsigned link refused; signed-out 401");
+
   await subscription.awaitRows((r) => r[0]?.stock === originalStock - 1, 20_000);
   pass("Realtime", `subscriber received stock ${originalStock} then ${originalStock - 1} without refetching`);
   subscription.unsubscribe();
@@ -146,6 +169,7 @@ try {
     await db.query(`delete from neon_auth."user" where id=$1 and email=$2`, [userId, email]);
     if (originalStock) await db.query("update products set stock=$1 where id=$2", [originalStock, productId]);
     if (addedKey) await s3.send(new DeleteObjectCommand({ Bucket: "product-images", Key: addedKey }));
+    if (invoiceKey) await s3.send(new DeleteObjectCommand({ Bucket: "assets", Key: invoiceKey }));
     console.log("Test data removed.");
   }
   await db.end();

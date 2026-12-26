@@ -1,6 +1,6 @@
-# Woodnest Furniture
+# Cozy Corner
 
-A furniture shop built with Next.js 16 (App Router) and Neon.
+A furniture shop built with Next.js 16 (App Router) and Neon: build your own corner, watch stock change live, download invoices.
 
 ## Quick start
 
@@ -25,3 +25,4 @@ Open http://localhost:3100.
 | [docs/DATABASE.md](docs/DATABASE.md) | How data is stored in Neon, changing the schema, looking at data |
 | [docs/API.md](docs/API.md) | Every API route and its types |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | What each Neon service does and where its code is |
+| [docs/PRODUCTION.md](docs/PRODUCTION.md) | Putting the shop online: environment variables and checklist |

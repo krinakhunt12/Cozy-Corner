@@ -1,5 +1,6 @@
 import "server-only";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const BUCKET = "product-images";
 
@@ -19,3 +20,14 @@ export async function uploadImage(key: string, body: Uint8Array, contentType: st
 }
 
 export const imageUrl = (key: string) => `${process.env.AWS_ENDPOINT_URL_S3}/${BUCKET}/${key}`;
+
+/** Saves a file in the private `assets` bucket and returns a download link that expires in 5 minutes. */
+export async function shareAsset(key: string, body: string, contentType: string, filename: string) {
+  await s3.send(new PutObjectCommand({ Bucket: "assets", Key: key, Body: body, ContentType: contentType }));
+  const command = new GetObjectCommand({
+    Bucket: "assets",
+    Key: key,
+    ResponseContentDisposition: `attachment; filename="${filename}"`,
+  });
+  return getSignedUrl(s3, command, { expiresIn: 300 });
+}

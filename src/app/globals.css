@@ -1,16 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #faf6f0;
-  --color-walnut: #3b2a1e;
-  --color-oak: #a86b32;
-  --color-sand: #eadfd0;
+  --color-cream: #fbf5ec;
+  --color-walnut: #2f3b2f;
+  --color-oak: #b5562f;
+  --color-sand: #eadcc6;
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 body {
   background: var(--color-cream);
   color: var(--color-walnut);
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 @layer components {

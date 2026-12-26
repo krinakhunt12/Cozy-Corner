@@ -31,6 +31,9 @@ export default function OrdersPage() {
               <li key={item.id}>{item.quantity} × {item.name}</li>
             ))}
           </ul>
+          <a href={`/api/orders/${order.id}/invoice`} className="mb-2 inline-block text-sm font-semibold text-oak underline">
+            Download invoice
+          </a>
           <p className="text-xs text-walnut/60">
             {new Date(order.createdAt).toLocaleDateString("en-IN")} · to {order.fullName}, {order.pincode}
           </p>

@@ -46,3 +46,11 @@ update orders set status = 'shipped' where id = 1;
 ```
 
 There is no order-management screen yet, so change order status with SQL.
+
+## Data API
+
+Neon's Data API serves tables over HTTPS. Its web roles (`anonymous`, `authenticated`) may only **read
+`products`** (see the `data_api_grants` migration). Carts and orders are closed to them.
+
+Before granting access to any other table, add row level security policies, or every visitor with a token
+could read all its rows. After changing tables or grants, run `neon data-api refresh-schema`.

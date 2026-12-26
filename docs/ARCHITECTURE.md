@@ -3,8 +3,9 @@
 | Neon service | Used for | Code |
 | --- | --- | --- |
 | Postgres | catalogue, carts, orders | `src/db/`, `src/lib/catalog.ts`, `src/lib/orders.ts` |
+| Data API | read-only catalogue over HTTPS (used by Build your corner) | `src/lib/data-api.ts`, `GET /api/catalogue` |
 | Auth | sign up, sign in, admin role | `src/lib/auth/`, `src/app/api/auth/`, `src/app/account/` |
-| Object Storage | product pictures | `src/lib/storage.ts`, `POST /api/products` |
+| Object Storage | product pictures (public bucket), invoices (private `assets` bucket) | `src/lib/storage.ts`, `POST /api/products`, `src/app/api/orders/[id]/invoice/` |
 | Functions | delivery fee and time by pincode | `functions/shop-api.ts`, `src/lib/delivery.ts` |
 | Realtime | live stock on product pages | `src/lib/stock.ts`, `src/components/live-stock.tsx` |
 | AI Gateway | shop assistant | `src/lib/assistant.ts`, `src/app/assistant/` |

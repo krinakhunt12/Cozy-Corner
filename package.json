@@ -12,10 +12,13 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.mts",
     "make-admin": "tsx --env-file=.env.local scripts/make-admin.mts",
     "test:e2e": "tsx --env-file=.env.local scripts/e2e.mts",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "storage:demo": "tsx scripts/storage-demo.mts",
+    "check:env": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-env.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@neon/ai-sdk-provider": "^1.10.0",
     "@neon/auth": "^0.9.0",
     "@neon/config": "^1.19.0",
