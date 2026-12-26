@@ -7,7 +7,9 @@ import config from "../neon";
 
 // Public, read-only endpoints. Nothing here returns customer data.
 const env = parseEnv(config, ["DATABASE_URL"]);
-const pool = new Pool({ connectionString: env.postgres.databaseUrl, max: 5 });
+// "require" already means full certificate checks in this pg version; saying so stops its warning.
+const connectionString = env.postgres.databaseUrl.replace("sslmode=require", "sslmode=verify-full");
+const pool = new Pool({ connectionString, max: 5 });
 attachDatabasePool(pool);
 
 const quoteQuery = z.object({
