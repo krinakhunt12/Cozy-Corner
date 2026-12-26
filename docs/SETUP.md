@@ -68,3 +68,10 @@ It writes to whichever branch `.env.local` points at. Once the shop has real cus
 | No "live" badge on a product | Your site address is not in `allowedOrigins` |
 | `neon` commands say credentials were rejected | `neon login` again |
 | First page load is slow | The database sleeps when idle and takes a moment to wake |
+
+## Shop assistant
+
+"Ask us" tries Claude first, then Neon AI Gateway, then a simple catalogue match by type and budget.
+To use Claude, create a key in the Claude Console, add `ANTHROPIC_API_KEY=...` to `.env.local` and restart.
+On your own computer `ant auth login` works instead. Each question is billed to your Claude Console account.
+The default model is `claude-opus-5-6`; set `CLAUDE_MODEL=claude-haiku-5-5` for a much cheaper one.

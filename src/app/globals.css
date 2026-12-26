@@ -1,48 +1,65 @@
 @import "tailwindcss";
 
+/* Cozy Corner: warm paper, deep ink green, terracotta and brass. The arch is the signature shape. */
 @theme {
-  --color-cream: #fbf5ec;
-  --color-walnut: #2f3b2f;
-  --color-oak: #b5562f;
-  --color-sand: #eadcc6;
+  --color-cream: #f7f3ec;
+  --color-walnut: #1f2a23;
+  --color-oak: #a9482a;
+  --color-sand: #e6dccb;
+  --color-linen: #efe8dc;
+  --color-brass: #c2a06a;
   --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--color-cream);
   color: var(--color-walnut);
-  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-family: var(--font-manrope), system-ui, sans-serif;
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-oak);
+  outline-offset: 2px;
 }
 
 @layer components {
   .btn {
-    @apply cursor-pointer rounded-full bg-walnut px-5 py-2 text-sm font-semibold text-white transition hover:bg-oak disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-walnut px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-oak disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-walnut/30 px-6 py-2.5 text-sm font-semibold transition hover:border-walnut hover:bg-white disabled:cursor-not-allowed disabled:opacity-50;
   }
   .field {
-    @apply w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm outline-none focus:border-oak;
-  }
-  .card {
-    @apply rounded-2xl border border-sand bg-white p-4;
-  }
-}
-
-@layer components {
-  .btn-outline {
-    @apply cursor-pointer rounded-full border border-walnut px-5 py-2 text-sm font-semibold transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50;
+    @apply w-full rounded-xl border border-sand bg-white px-4 py-2.5 text-sm outline-none transition focus:border-walnut;
   }
   .label {
     @apply flex flex-col gap-1 text-sm font-semibold;
   }
+  .card {
+    @apply rounded-2xl border border-sand bg-white p-5;
+  }
   .chip {
-    @apply rounded-full border border-sand bg-white px-4 py-1.5;
+    @apply rounded-full border border-sand bg-white px-4 py-1.5 text-sm transition hover:border-walnut;
   }
   .chip-on {
     @apply border-walnut bg-walnut text-white;
+  }
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.2em] text-oak;
+  }
+  .heading {
+    @apply text-3xl sm:text-4xl;
   }
   .table {
     @apply w-full text-left text-sm [&_td]:border-t [&_td]:border-sand [&_td]:p-2 [&_th]:p-2;

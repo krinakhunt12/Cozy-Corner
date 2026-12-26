@@ -8,7 +8,7 @@
 | Object Storage | product pictures (public bucket), invoices (private `assets` bucket) | `src/lib/storage.ts`, `POST /api/products`, `src/app/api/orders/[id]/invoice/` |
 | Functions | delivery fee and time by pincode | `functions/shop-api.ts`, `src/lib/delivery.ts` |
 | Realtime | live stock on product pages | `src/lib/stock.ts`, `src/components/live-stock.tsx` |
-| AI Gateway | shop assistant | `src/lib/assistant.ts` (falls back to `src/lib/suggest.ts`), `src/app/assistant/` |
+| AI Gateway | shop assistant | `src/lib/assistant.ts` (Claude first; falls back to `src/lib/suggest.ts`), `src/app/assistant/` |
 
 `neon.ts` declares the services. `neon deploy` applies it.
 

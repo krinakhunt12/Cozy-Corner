@@ -30,7 +30,7 @@ export default function OrdersPage() {
   if (error?.status === 401) return <p><Link href="/account" className="underline">Sign in</Link> to see your orders.</p>;
   if (error) return <p role="alert">{error.message}</p>;
   if (!orders) return <p>Loading your orders…</p>;
-  if (orders.length === 0) return <p>No orders yet. <Link href="/" className="underline">Browse furniture</Link>.</p>;
+  if (orders.length === 0) return <p>No orders yet. <Link href="/shop" className="underline">Browse furniture</Link>.</p>;
 
   return (
     <ul className="space-y-4">

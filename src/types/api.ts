@@ -13,7 +13,7 @@ export type OrderWithItems = Order & { items: OrderItem[] };
 export type CheckoutResponse = { orderId: number; total: number; deliveryFee: number; etaDays: number };
 
 export type StockQueryResponse = { url: string; query: SealedLiveQuery<StockRow> };
-export type AssistantResponse = { answer: string; model: string };
+export type AssistantResponse = { answer: string; model: string; products: ProductView[] };
 
 /** `model` in an AssistantResponse when no AI model answered. */
 export const CATALOGUE_ONLY = "catalogue";

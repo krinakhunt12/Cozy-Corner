@@ -59,7 +59,7 @@ export default function CartPage() {
     );
   if (signedOut) return <p><Link href="/account" className="underline">Sign in</Link> to see your cart.</p>;
   if (!cart) return <p>{error || "Loading your cart…"}</p>;
-  if (cart.lines.length === 0) return <p>Your cart is empty. <Link href="/" className="underline">Browse furniture</Link>.</p>;
+  if (cart.lines.length === 0) return <p>Your cart is empty. <Link href="/shop" className="underline">Browse furniture</Link>.</p>;
 
   return (
     <div className="grid gap-8 md:grid-cols-[2fr_1fr]">

@@ -17,6 +17,7 @@
     "check:env": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-env.mts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@neon/ai-sdk-provider": "^1.10.0",

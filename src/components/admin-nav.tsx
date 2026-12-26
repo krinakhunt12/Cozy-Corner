@@ -7,6 +7,8 @@ const LINKS = [
   ["/admin/products", "Products"],
   ["/admin/orders", "Orders"],
   ["/admin/customers", "Customers"],
+  ["/admin/reviews", "Reviews"],
+  ["/admin/enquiries", "Enquiries"],
 ] as const;
 
 export function AdminNav() {

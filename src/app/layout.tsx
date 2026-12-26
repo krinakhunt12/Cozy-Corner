@@ -1,53 +1,45 @@
 import type { Metadata } from "next";
-import { Fraunces, Nunito_Sans } from "next/font/google";
+import { Fraunces, Manrope } from "next/font/google";
 import Link from "next/link";
-import { UserNav } from "@/components/user-nav";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
-const body = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito" });
+const body = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 export const metadata: Metadata = {
   title: { default: "Cozy Corner | Furniture for the spot you love", template: "%s | Cozy Corner" },
   description: "Sofas, chairs, tables, beds, storage and lighting, delivered across India.",
 };
 
+const COLUMNS = [
+  { title: "Shop", links: [["/shop", "All furniture"], ["/shop?category=Sofas", "Sofas"], ["/shop?category=Beds", "Beds"], ["/shop?category=Lighting", "Lighting"]] },
+  { title: "Your account", links: [["/account", "Sign in"], ["/orders", "Orders"], ["/wishlist", "Wishlist"], ["/cart", "Cart"]] },
+  { title: "Help", links: [["/delivery", "Delivery and payment"], ["/contact", "Contact us"], ["/assistant", "Ask our assistant"], ["/about", "About us"]] },
+];
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`} data-scroll-behavior="smooth">
       <body className="flex min-h-screen flex-col antialiased">
-        <header className="sticky top-0 z-10 border-b border-sand bg-cream/90 backdrop-blur">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4 text-sm font-medium">
-            <Link href="/" className="font-display mr-auto flex w-full sm:w-auto items-center gap-2 text-xl font-semibold">
-              <span aria-hidden className="inline-block h-7 w-6 rounded-t-full bg-oak" />
-              Cozy Corner
-            </Link>
-            <Link href="/">Shop</Link>
-            <Link href="/corner">Build your corner</Link>
-            <Link href="/assistant">Ask us</Link>
-            <Link href="/cart">Cart</Link>
-            <Link href="/orders">Orders</Link>
-            <UserNav />
-          </nav>
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-sand bg-white">
-          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm sm:grid-cols-3">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+        <footer className="mt-12 bg-walnut text-linen">
+          <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="font-display text-lg font-semibold">Cozy Corner</p>
-              <p className="mt-1 text-walnut/70">Furniture for the spot you love, delivered across India.</p>
+              <p className="font-display text-2xl">Cozy Corner</p>
+              <p className="mt-3 max-w-xs text-sm leading-6 text-linen/70">A home does not have to be furnished all at once. Start with one corner.</p>
             </div>
-            <nav aria-label="Shop" className="flex flex-col gap-1">
-              <Link href="/">All furniture</Link>
-              <Link href="/corner">Build your corner</Link>
-              <Link href="/assistant">Ask our assistant</Link>
-            </nav>
-            <nav aria-label="Help" className="flex flex-col gap-1">
-              <Link href="/delivery">Delivery and payment</Link>
-              <Link href="/about">About us</Link>
-              <Link href="/orders">Your orders</Link>
-            </nav>
+            {COLUMNS.map((column) => (
+              <nav key={column.title} aria-label={column.title} className="flex flex-col gap-2.5 text-sm">
+                <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-brass">{column.title}</p>
+                {column.links.map(([href, label]) => (
+                  <Link key={href} href={href} className="text-linen/80 transition hover:text-white">{label}</Link>
+                ))}
+              </nav>
+            ))}
           </div>
+          <p className="border-t border-white/10 py-5 text-center text-xs text-linen/50">Cozy Corner · Delivered across India</p>
         </footer>
       </body>
     </html>

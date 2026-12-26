@@ -50,13 +50,13 @@ try {
   // Postgres + pages
   const { body: catalogue } = await call("/api/products");
   assert.ok(catalogue.length >= 12, "catalogue is seeded");
-  const home = await call("/");
-  assert.ok(home.body.includes(catalogue[0].name), "home page renders products");
+  assert.ok((await call("/shop")).body.includes(catalogue[0].name), "shop page renders products");
+  for (const path of ["/", "/about", "/contact", "/delivery", "/assistant", "/wishlist"]) assert.equal((await call(path)).status, 200, path);
   const product = catalogue.find((p: { stock: number }) => p.stock >= 2);
   productId = product.id;
   originalStock = product.stock;
   assert.equal((await call(`/products/${product.slug}`)).status, 200);
-  pass("Postgres", `${catalogue.length} products read through /api/products and rendered on /`);
+  pass("Postgres", `${catalogue.length} products read through /api/products and rendered on /shop`);
 
   // Data API: the catalogue is readable, everything else is refused
   const viaDataApi = await call("/api/catalogue");
@@ -192,8 +192,33 @@ try {
   assert.equal(await stockNow(), originalStock, "customer cancel restocks once");
   pass("Admin orders", "skip 409; confirm and cancel 200; customer cancel 200; stock restored once each");
 
+  // Wishlist, verified-buyer reviews and the contact form
+  const wish = (saved: boolean) => call("/api/wishlist", send("PUT", { productId, saved }));
+  assert.equal((await wish(true)).status, 200);
+  assert.equal((await wish(true)).status, 200, "saving twice is harmless");
+  assert.deepEqual((await call("/api/wishlist")).body.map((p: { id: number }) => p.id), [productId]);
+  await wish(false);
+  assert.equal((await call("/api/wishlist")).body.length, 0);
+  const review = () => call("/api/reviews", send("POST", { productId, rating: 4, body: "Automated test review." }));
+  assert.equal((await review()).status, 403, "no review before delivery");
+  await call("/api/cart", send("PUT", { productId, quantity: 1 }));
+  const third = (await call("/api/orders", send("POST", details))).body.orderId;
+  for (const status of ["confirmed", "shipped", "delivered"]) assert.equal((await move(third, status)).status, 200, status);
+  assert.equal((await review()).status, 201, "buyer may review once delivered");
+  assert.ok((await call(`/products/${product.slug}`)).body.includes("Automated test review."));
+  const message = { name: "E2E Tester", email, message: "An automated test enquiry." };
+  assert.equal((await call("/api/enquiries", send("POST", message))).status, 201);
+  const enquiry = (await db.query("select id from enquiries where email=$1", [email])).rows[0].id;
+  assert.ok((await call("/admin/enquiries")).body.includes(email));
+  assert.equal((await call(`/api/admin/enquiries/${enquiry}`, { method: "PATCH" })).status, 200);
+  const posted = (await db.query("select id from reviews where user_id=$1", [userId])).rows[0].id;
+  assert.ok((await call("/admin/reviews")).body.includes("Automated test review."));
+  assert.equal((await call(`/api/admin/reviews/${posted}`, { method: "DELETE" })).status, 200);
+  await db.query("update products set stock = stock + 1 where id=$1", [productId]); // the delivered test piece
+  pass("Extras", "wishlist save and remove; review only after delivery; enquiry reaches admin");
+
   // Assistant: answers with the AI model, or from the catalogue when the model is unavailable
-  const ai = await call("/api/assistant", send("POST", { question: "Which chair is cheapest?" }));
+  const ai = await call("/api/assistant", send("POST", { messages: [{ role: "user", content: "Which chair is cheapest?" }] }));
   assert.equal(ai.status, 200, JSON.stringify(ai.body));
   assert.match(ai.body.answer, /chair/i);
   pass("Assistant", `answered by ${ai.body.model === "catalogue" ? "the catalogue fallback (AI Gateway unavailable)" : ai.body.model}`);
@@ -202,6 +227,9 @@ try {
   if (userId) {
     await db.query("delete from orders where user_id=$1", [userId]);
     await db.query("delete from cart_items where user_id=$1", [userId]);
+    await db.query("delete from wishlist_items where user_id=$1", [userId]);
+    await db.query("delete from reviews where user_id=$1", [userId]);
+    await db.query("delete from enquiries where email=$1", [email]);
     await db.query("delete from products where name='E2E Stool'");
     await db.query(`delete from neon_auth."user" where id=$1 and email=$2`, [userId, email]);
     if (originalStock) await db.query("update products set stock=$1 where id=$2", [originalStock, productId]);

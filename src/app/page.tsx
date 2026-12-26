@@ -1,98 +1,108 @@
-import Form from "next/form";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { HeroCorner } from "@/components/hero-corner";
+import { ProductCard } from "@/components/product-card";
 import { listProducts } from "@/lib/catalog";
-import { rupees } from "@/lib/format";
 import { CATEGORIES } from "@/types";
 
-export default function Home({ searchParams }: PageProps<"/">) {
+const PROMISES = [
+  ["Free delivery from ₹25,000", "Below that, the exact fee shows as soon as you enter your pincode."],
+  ["Pay when it arrives", "Cash on delivery, so nothing is charged while you are deciding."],
+  ["Stock you can trust", "The count on each product updates live as pieces are sold."],
+  ["Change your mind", "Cancel from your orders page any time before we confirm."],
+];
+
+export default function Home() {
   return (
-    <>
-      <section className="mb-10 grid items-center gap-8 overflow-hidden rounded-3xl bg-walnut px-8 pt-10 text-cream md:grid-cols-2">
-        <div className="pb-10">
-          <p className="text-sm font-semibold uppercase tracking-widest text-sand">One corner at a time</p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">Find the spot you never want to leave</h1>
-          <p className="mt-4 max-w-md text-sand">A chair, a table and a warm light. Put your own corner together and see the total as you go.</p>
-          <Link href="/corner" className="mt-6 inline-block rounded-full bg-oak px-6 py-3 font-semibold text-white">Build your corner</Link>
+    <div className="space-y-24">
+      <section className="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-linen px-6 pt-12 sm:px-12 lg:grid-cols-[1fr_1.05fr] lg:pt-0">
+        <div className="lg:py-20">
+          <p className="eyebrow">Furniture for Indian homes</p>
+          <h1 className="mt-4 text-5xl leading-[1.05] sm:text-6xl">
+            Find the spot you <em className="font-normal text-oak">never</em> want to leave
+          </h1>
+          <p className="mt-6 max-w-md text-lg leading-8 text-walnut/70">A chair, a table and a warm light. Put your own corner together and see the total as you go.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/shop" className="btn">Shop the collection</Link>
+            <Link href="/corner" className="btn-outline">Build your corner</Link>
+          </div>
         </div>
         <HeroCorner />
       </section>
+
       <Suspense fallback={<p>Loading the collection…</p>}>
-        <Catalogue searchParams={searchParams} />
+        <Collection />
       </Suspense>
-    </>
+
+      <section className="grid gap-px overflow-hidden rounded-3xl border border-sand bg-sand sm:grid-cols-2 lg:grid-cols-4">
+        {PROMISES.map(([title, text]) => (
+          <div key={title} className="bg-white p-6">
+            <span aria-hidden className="mb-4 block h-6 w-5 rounded-t-full bg-brass" />
+            <h3 className="text-lg">{title}</h3>
+            <p className="mt-2 text-sm leading-6 text-walnut/65">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-3xl bg-oak p-8 text-white sm:p-12">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/70">Three steps</p>
+          <h2 className="heading mt-3">Build your corner</h2>
+          <p className="mt-4 max-w-sm leading-7 text-white/85">Pick a seat, a table and a light. Watch the total and see when delivery becomes free.</p>
+          <Link href="/corner" className="mt-8 inline-block rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-walnut">Start building</Link>
+        </div>
+        <div className="rounded-3xl bg-walnut p-8 text-linen sm:p-12">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brass">Shop assistant</p>
+          <h2 className="heading mt-3">Not sure what fits?</h2>
+          <p className="mt-4 max-w-sm leading-7 text-linen/75">Tell us the room and your budget. We will suggest pieces from the collection.</p>
+          <Link href="/assistant" className="mt-8 inline-block rounded-full bg-brass px-6 py-2.5 text-sm font-semibold text-walnut">Ask us</Link>
+        </div>
+      </section>
+    </div>
   );
 }
 
-async function Catalogue({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+async function Collection() {
   await connection();
-  const params = await searchParams;
-  const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
-  const category = CATEGORIES.find((c) => c === one(params.category));
-  const q = one(params.q).trim().slice(0, 80);
-  const sort = one(params.sort);
-
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = (await listProducts()).filter((p) => {
-    const text = `${p.name} ${p.category} ${p.description}`.toLowerCase();
-    return (!category || p.category === category) && words.every((w) => text.includes(w));
-  });
-  if (sort === "price-low") shown.sort((a, b) => a.price - b.price);
-  if (sort === "price-high") shown.sort((a, b) => b.price - a.price);
-
-  const categoryHref = (c?: string) => {
-    const query = new URLSearchParams();
-    if (c) query.set("category", c);
-    if (q) query.set("q", q);
-    if (sort) query.set("sort", sort);
-    return query.size ? `/?${query}` : "/";
-  };
+  const products = await listProducts();
+  const inStock = products.filter((p) => p.stock > 0);
+  const newest = [...inStock].reverse().slice(0, 4);
 
   return (
     <>
-      {/* The key resets the fields when the address changes. */}
-      <Form key={`${q}|${sort}`} action="/" scroll={false} className="mb-4 flex flex-wrap gap-2">
-        <input className="field min-w-0 flex-1" type="search" name="q" defaultValue={q} maxLength={80} placeholder="Search furniture" aria-label="Search furniture" />
-        {category && <input type="hidden" name="category" value={category} />}
-        <select className="field w-auto!" name="sort" defaultValue={sort} aria-label="Sort by">
-          <option value="">Featured</option>
-          <option value="price-low">Price: low to high</option>
-          <option value="price-high">Price: high to low</option>
-        </select>
-        <button className="btn">Search</button>
-      </Form>
-      <nav aria-label="Categories" className="mb-6 flex flex-wrap gap-2 text-sm">
-        {[undefined, ...CATEGORIES].map((c) => (
-          <Link
-            key={c ?? "All"}
-            href={categoryHref(c)}
-            scroll={false}
-            className={`chip ${category === c ? "chip-on" : ""}`}
-          >
-            {c ?? "All"}
-          </Link>
-        ))}
-      </nav>
-      {shown.length === 0 && (
-        <p>{q ? `Nothing matches “${q}”.` : "Nothing here yet."} <Link href="/" className="underline">See everything</Link></p>
-      )}
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((p) => (
-          <li key={p.id} className="card transition hover:shadow-lg">
-            <Link href={`/products/${p.slug}`}>
-              {/* Served straight from the public Neon bucket. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.imageUrl} alt={p.name} className="aspect-4/3 w-full rounded-t-[6rem] rounded-b-xl object-cover" />
-              <p className="mt-3 text-xs uppercase tracking-wide text-oak">{p.category}</p>
-              <h2 className="font-semibold">{p.name}</h2>
-              <p className="mt-1 text-lg font-bold">{rupees(p.price)}</p>
-              {p.stock === 0 && <p className="text-sm text-red-700">Sold out</p>}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <section>
+        <p className="eyebrow">Browse</p>
+        <h2 className="heading mt-2 mb-8">Shop by room piece</h2>
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {CATEGORIES.map((category) => {
+            const cover = products.find((p) => p.category === category);
+            return (
+              <li key={category}>
+                <Link href={`/shop?category=${category}`} className="group block text-center">
+                  <div className="overflow-hidden rounded-t-[5rem] rounded-b-2xl bg-linen sm:rounded-t-[9rem]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {cover && <img src={cover.imageUrl} alt="" className="aspect-4/3 w-full object-cover transition duration-500 group-hover:scale-105" />}
+                  </div>
+                  <span className="font-display mt-3 block text-lg">{category}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section>
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Just in</p>
+            <h2 className="heading mt-2">New in the shop</h2>
+          </div>
+          <Link href="/shop" className="text-sm font-semibold underline underline-offset-4">View all {products.length}</Link>
+        </div>
+        <ul className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {newest.map((p) => <ProductCard key={p.id} product={p} />)}
+        </ul>
+      </section>
     </>
   );
 }
